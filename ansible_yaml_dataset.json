@@ -4563,18 +4563,6 @@
     "conversations": [
       {
         "from": "human",
-        "value": "Ansible Playbook for: Nginx Ansible Deployment | Compile N Run"
-      },
-      {
-        "from": "gpt",
-        "value": "---\n# Install Nginx\n- name: Install Nginx package\n  apt:\n    name: \"{{ nginx_package_name }}\"\n    state: present\n    update_cache: yes\n  become: yes\n  tags:\n    - nginx\n    - install\n# Ensure directories exist\n- name: Ensure Nginx configuration directories exist\n  file:\n    path: \"{{ item }}\"\n    state: directory\n    owner: root\n    group: root\n    mode: 0755\n  with_items:\n    - \"{{ nginx_conf_dir }}\"\n    - \"{{ nginx_conf_dir }}/sites-available\"\n    - \"{{ nginx_conf_dir }}/sites-enabled\"\n    - \"{{ nginx_conf_dir }}/conf.d\"\n  become: yes\n  tags:\n    - nginx\n    - configuration\n# Configure Nginx main configuration\n- name: Configure Nginx main configuration\n  template:\n    src: nginx.conf.j2\n    dest: \"{{ nginx_conf_dir }}/nginx.conf\"\n    owner: root\n    group: root\n    mode: 0644\n  become: yes\n  notify: restart nginx\n  tags:\n    - nginx\n    - configuration\n# Configure default site\n- name: Configure default site\n  template:\n    src: \"{{ nginx_default_site_template }}\"\n    dest: \"{{ nginx_conf_dir }}/sites-available/default\"\n    owner: root\n    group: root\n    mode: 0644\n  when: nginx_default_site_enabled\n  become: yes\n  notify: restart nginx\n  tags:\n    - nginx\n    - configuration\n# Enable default site\n- name: Enable default site\n  file:\n    src: \"{{ nginx_conf_dir }}/sites-available/default\"\n    dest: \"{{ nginx_conf_dir }}/sites-enabled/default\"\n    state: link\n  when: nginx_default_site_enabled\n  become: yes\n  notify: restart nginx\n  tags:\n    - nginx\n    - configuration\n# Start and enable Nginx service\n- name: Ensure Nginx service is running and enabled\n  service:\n    name: \"{{ nginx_service_name }}\"\n    state: \"{{ nginx_service_state }}\"\n    enabled: \"{{ nginx_service_enabled }}\"\n  become: yes\n  tags:\n    - nginx\n    - service"
-      }
-    ]
-  },
-  {
-    "conversations": [
-      {
-        "from": "human",
         "value": "Ansible Playbook for: bug_report.yml"
       },
       {

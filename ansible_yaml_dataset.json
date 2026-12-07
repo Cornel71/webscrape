@@ -4659,6 +4659,18 @@
     "conversations": [
       {
         "from": "human",
+        "value": "Ansible Playbook for: changelog.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n# Pull requests that change existing plugins, modules, roles, playbooks or\n# meta/runtime.yml must add a fragment to changelogs/fragments/. To bypass the\n# check (for example for CI-only or test-only changes), add the skip-changelog\n# label to the pull request. The label must exist in the repository.\n#\n# The reusable workflow is pinned to a release commit SHA of\n# eco-ansible-content/collections-standards. Dependabot keeps the pin current\n# by proposing pull requests for new releases.\nname: Changelog\non:\n  pull_request:\n    # labeled/unlabeled re-run the check when the skip-changelog label changes.\n    types:\n      - opened\n      - reopened\n      - labeled\n      - unlabeled\n      - synchronize\n    branches:\n      - main\n      - stable-*\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\npermissions:\n  contents: read\njobs:\n  changelog:\n    uses: eco-ansible-content/collections-standards/.github/workflows/changelog.yml@49c5370064753b62b01792f25473cf58b05b5d47 # v0.0.3"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
         "value": "Ansible Playbook for: ee.yml"
       },
       {

@@ -69,3 +69,4 @@ https://www.ansiblebyexample.com/articles/ansible-hashicorpvault-module-example-
 https://www.baeldung.com/linux/ansible-add-user-password-group
 https://medium.com/@mydbopsdatabasemanagement/automating-mysql-8-0-installation-with-ansible-7023a09443de
 https://computingforgeeks.com/manage-users-and-groups-on-linux-using-ansible/
+https://github.com/TanmayeePatil/Ansible_Playbook_MySQL_Install

@@ -3783,11 +3783,299 @@
     "conversations": [
       {
         "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n# Copyright (c) 2016. hongxiaolong (hongxiaolong.info@gmail.com).\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n#     http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n- name: Operations to install or reload of NGINX\n  hosts: \"{{ hosts }}\"\n  remote_user: \"{{ remote_user }}\"\n  become: yes\n  become_user: \"{{ become_user }}\"\n  vars_files:\n    - \"env/{{ env }}/group_vars/variables.yml\"\n  roles:\n    - { role: dependencies, tags: centos or ubuntu }\n    - { role: common, tags: install }\n    - { role: install, tags: install }\n    - { role: configure, tags: install or reload }"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: account.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: NGINX | Trying to make sure the nginx group is present\n  group:\n    gid: \"{{ nginx_gid }}\"\n    name: \"{{ nginx_group }}\"\n    state: present\n- name: NGINX | Trying to make sure the nginx user is present\n  user:\n    name: \"{{ nginx_user }}\"\n    uid: \"{{ nginx_uid }}\"\n    group: \"{{ nginx_group }}\"\n    comment: \"nginx user\"\n    shell: /bin/false\n    state: present\n    system: yes\n- name: NGINX | Trying to check the current password expiry\n  command: grep {{ nginx_user }} /etc/shadow\n  register: nginx_old_password\n  changed_when: false\n- name: NGINX | Trying to set the right expiration of the nginx user\n  shell: \"chage -I -1 -E -1 -m -1 -M -1 -W -1 -E -1 {{ nginx_user }} && grep {{ nginx_user }} /etc/shadow\"\n  register: nginx_new_password\n  changed_when: nginx_new_password.stdout != nginx_old_password.stdout"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: directories.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: NGINX | Trying to create the nginx root directory\n  file:\n    path: \"{{ nginx_root_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory\n- name: NGINX | Trying to create the nginx conf directory\n  file:\n    path: \"{{ nginx_conf_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory\n- name: NGINX | Trying to create the nginx conf.d directory\n  file:\n    path: \"{{ nginx_confd_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory\n- name: NGINX | Trying to create the nginx log directory\n  file:\n    path: \"{{ nginx_log_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory\n- name: NGINX | Trying to create the nginx html directory\n  file:\n    path: \"{{ nginx_html_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- include: account.yml\n- include: directories.yml"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: configure.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "# Create confs\n- name: NGINX | Trying to create related confs in the conf directory\n  copy:\n    src: conf/\n    dest: \"{{ nginx_conf_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0644\n- name: NGINX | Trying to create nginx.conf in the conf directory\n  template:\n    src: nginx.conf.j2\n    dest: \"{{ nginx_conf_dir }}/nginx.conf\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0644\n- name: NGINX | Trying to create sites.conf in the confd directory\n  template:\n    src: sites.conf.j2\n    dest: \"{{ nginx_confd_dir }}/{{ item.name }}.site.conf\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0644\n  with_items: \"{{ nginx_sites }}\"\n  when: nginx_sites|lower != 'none'\n- name: NGINX | Trying to create upstreams.conf in the confd directory\n  template:\n    src: upstreams.conf.j2\n    dest: \"{{ nginx_confd_dir }}/{{ item.name }}.upstream.conf\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0644\n  with_items: \"{{ nginx_upstreams }}\"\n  when: nginx_upstreams|lower != 'none'\n# Create html files\n- name: NGINX | Trying to create html files in the html directory\n  copy:\n    src: html/\n    dest: \"{{ nginx_html_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0644"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- include: reconfigure.yml\n  tags:\n    - reload\n- include: configure.yml\n  tags:\n    - install\n    - reload"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: reconfigure.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "# Backup the old conf directories\n- name: NGINX | Trying to backup the old conf directories to reconfigure\n  shell: >\n    time=`date +20%y%m%d%H%M%S`; mv {{ nginx_conf_dir }} \"{{ nginx_conf_dir }}-$time\"\n  notify:\n    - reload nginx\n- name: NGINX | Trying to create the nginx conf directory to reconfigure\n  file:\n    path: \"{{ nginx_conf_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory\n- name: NGINX | Trying to create the nginx conf.d directory to reconfigure\n  file:\n    path: \"{{ nginx_confd_dir }}\"\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_group }}\"\n    mode: 0755\n    state: directory"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: start nginx\n  service:\n    name: \"nginx.service\"\n    state: \"started\"\n    pattern: \"nginx\"\n  register: nginx_started\n  until: nginx_started|success\n  retries: 5\n  delay: 2\n- name: reload nginx\n  service:\n    name: \"nginx.service\"\n    state: \"reloaded\"\n    pattern: \"nginx\"\n  register: nginx_reloaded\n  until: nginx_reloaded|success\n  retries: 5\n  delay: 2\n- name: stop nginx\n  service:\n    name: \"nginx.service\"\n    state: \"stopped\"\n    pattern: \"nginx\"\n  register: nginx_stopped\n  until: nginx_stopped|success\n  retries: 5\n  delay: 2"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: centos.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: CentOS | Trying to install the dependencies in CentOS 7.0\n  yum:\n    name: \"{{ item }}\"\n    state: present\n  with_items:\n    - gcc\n    - gcc-c++\n    - autoconf\n    - automake\n- name: CentOS | Trying to install the libraries in CentOS 7.0\n  yum:\n    name: \"{{ item }}\"\n    state: present\n  with_items:\n    - zlib\n    - zlib-devel\n    - openssl\n    - openssl-devel\n    - pcre-devel\n- name: NGINX | Trying to init nginx service in CentOS 7.0\n  template:\n    src: nginx.systemd.j2\n    dest: \"/usr/lib/systemd/system/nginx.service\"\n    mode: 0754\n    force: yes\n- name: CentOS | Trying to reload systemd daemon in CentOS 7.0\n  shell: >\n    systemctl daemon-reload\n  register: systemd_daemon_reloaded\n  until: systemd_daemon_reloaded|success\n  retries: 5\n  delay: 2\n  notify:\n    - start nginx"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- include: centos.yml\n  tags:\n    - centos\n- include: ubuntu.yml\n  tags:\n    - ubuntu"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: ubuntu.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: Ubuntu | Trying to install the dependencies in Ubuntu 14.04\n  apt:\n    name: \"{{ item }}\"\n    state: present\n  with_items:\n    - gcc\n    - g++\n    - make\n- name: Ubuntu | Trying to install the libraries in Ubuntu 14.04\n  apt:\n    name: \"{{ item }}\"\n    state: present\n  with_items:\n    - libpcre3-dev\n    - zlib1g-dev\n    - libssl-dev\n- name: NGINX | Trying to init nginx service in Ubuntu 14.04\n  template:\n    src: nginx.initd.j2\n    dest: \"/etc/init.d/nginx.service\"\n    mode: 0754\n    force: yes\n  notify:\n    - start nginx"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: NGINX | Trying to download and unarchive the nginx source release\n  unarchive:\n    src: \"{{ nginx_source_url }}\"\n    dest: \"/tmp/\"\n    copy: no\n    owner: \"{{ nginx_user }}\"\n    group: \"{{ nginx_user }}\"\n  when: nginx_source_url is defined\n- name: NGINX | Trying to compile the nginx source release\n  shell: >\n    cd /tmp/nginx-{{ nginx_source_version }} &&\n    ./configure --prefix={{ nginx_root_dir }}\n- name: NGINX | Trying to make && make install the nginx source release\n  shell: >\n    cd /tmp/nginx-{{nginx_source_version}} &&\n    make &&\n    make install\n- name: NGINX | Trying to clear the nginx source release\n  file:\n    path: \"/tmp/nginx-{{nginx_source_version}}\"\n    state: absent"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: deploy.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- hosts: vaultservers\n  roles:\n    - role: vault-deploy"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n  - name: Install unzip\n    package:\n      name: unzip\n      update_cache: yes\n    become: true\n  - name: Download and install vault binary\n    unarchive:\n      src: \"https://releases.hashicorp.com/vault/{{ vault_version }}/vault_{{ vault_version }}_linux_amd64.zip\"\n      dest: /usr/bin/\n      remote_src: True\n    become: true\n  - name: Create vault config directory\n    file: state=directory path=/etc/opt/vault/\n    become: true\n  - name: Copy vault config to server\n    copy: src=vaultconfig.hcl dest=/etc/opt/vault/\n    become: true\n  - name: Copy vault service to server\n    copy: src=vault.service dest=/usr/lib/systemd/system/vault.service\n    become: true\n  - name: Start vault service\n    systemd:\n      state: started\n      name: vault\n      daemon_reload: yes\n    become: true\n  - pause:\n      seconds: 15\n  - name: Initialize the vault\n    command: vault operator init\n    register: keys\n    environment:\n      VAULT_ADDR: \"http://127.0.0.1:8200\"\n  - debug: msg=\"{{ keys }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
         "value": "Ansible Playbook for: ansible.builtin.user module - Manage user accounts -- Ansible Community Documentation"
       },
       {
         "from": "gpt",
         "value": "- name: Add the user 'johnd' with a specific uid and a primary group of 'admin'\n  ansible.builtin.user:\n    name: johnd\n    comment: John Doe\n    uid: 1040\n    group: admin\n- name: Create a user 'johnd' with a home directory\n  ansible.builtin.user:\n    name: johnd\n    create_home: yes\n- name: Add the user 'james' with a bash shell, appending the group 'admins' and 'developers' to the user's groups\n  ansible.builtin.user:\n    name: james\n    shell: /bin/bash\n    groups: admins,developers\n    append: yes\n- name: Remove the user 'johnd'\n  ansible.builtin.user:\n    name: johnd\n    state: absent\n    remove: yes\n- name: Create a 2048-bit SSH key for user jsmith in ~jsmith/.ssh/id_rsa\n  ansible.builtin.user:\n    name: jsmith\n    generate_ssh_key: yes\n    ssh_key_bits: 2048\n    ssh_key_file: .ssh/id_rsa\n- name: Added a consultant whose account you want to expire\n  ansible.builtin.user:\n    name: james18\n    shell: /bin/zsh\n    groups: developers\n    expires: 1422403387\n- name: Starting at Ansible 2.6, modify user, remove expiry time\n  ansible.builtin.user:\n    name: james18\n    expires: -1\n- name: Set maximum expiration date for password\n  ansible.builtin.user:\n    name: ram19\n    password_expire_max: 10\n- name: Set minimum expiration date for password\n  ansible.builtin.user:\n    name: pushkar15\n    password_expire_min: 5\n- name: Set number of warning days for password expiration\n  ansible.builtin.user:\n    name: jane157\n    password_expire_warn: 30\n- name: Set number of days after password expires until account is disabled\n  ansible.builtin.user:\n    name: jimholden2016\n    password_expire_account_disable: 15"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 0_terraform.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: apply terraform code\n  terraform:\n    project_path: ./terraform\n    state: present\n    force_init: yes\n  register: terraform\n  notify:\n    - pause\n- name: add vault_a to inventory\n  add_host:\n    name: \"{{ item }}\"\n    groups:\n      - vault_a\n      - vault\n  loop: \"{{ terraform.outputs.vault_a.value }}\"\n- name: add vault_b to inventory\n  add_host:\n    name: \"{{ item }}\"\n    groups:\n      - vault_b\n      - vault\n  loop: \"{{ terraform.outputs.vault_b.value }}\"\n- name: add loadbalancer_a to inventory\n  add_host:\n    name: \"{{ item }}\"\n    groups:\n      - loadbalancer_a\n      - loadbalancers\n  loop: \"{{ terraform.outputs.loadbalancer_a.value }}\"\n- name: add loadbalancer_b to inventory\n  add_host:\n    name: \"{{ item }}\"\n    groups:\n      - loadbalancer_b\n      - loadbalancers\n  loop: \"{{ terraform.outputs.loadbalancer_b.value }}\"\n- name: add loadbalancer to inventory\n  add_host:\n    name: \"{{ item }}\"\n    groups:\n      - loadbalancer\n      - loadbalancers\n  loop: \"{{ terraform.outputs.loadbalancer.value }}\"\n# - name: wait a moment to allow dns updates\n#   pause:\n#     seconds: 15"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 1_install_vault.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: install shared components\n  hosts: all\n  become: yes\n  gather_facts: no\n  roles:\n    - role: robertdebock.bootstrap\n    - role: robertdebock.core_dependencies\n    - role: robertdebock.common\n    - role: robertdebock.digitalocean_agent\n- name: install vault components\n  hosts: vault\n  become: yes\n  gather_facts: yes\n  roles:\n    - role: robertdebock.users\n    - role: robertdebock.hashicorp\n    - role: robertdebock.service\n    - role: robertdebock.environment\n    - role: robertdebock.logrotate\n- name: install vault-a components\n  hosts: vault_a\n  become: yes\n  gather_facts: no\n  roles:\n    - role: robertdebock.vault\n      vault_show_unseal_information: yes\n  post_tasks:\n    - name: save a unseal keys and root token in group_vars\n      template:\n        src: vault.yml.j2\n        dest: group_vars/vault_a/vault.yml\n      when:\n        - vault_init_output is defined\n        - vault_init_output.unseal_keys_b64 is defined\n        - vault_init_output is defined\n        - vault_init_output.root_token is defined\n      delegate_to: localhost\n      become: no\n      run_once: yes\n- name: install vault-b components\n  hosts: vault_b\n  become: yes\n  gather_facts: no\n  roles:\n    - role: robertdebock.vault\n      vault_show_unseal_information: yes\n  post_tasks:\n    - name: save a unseal keys and root token in group_vars\n      template:\n        src: vault.yml.j2\n        dest: group_vars/vault_b/vault.yml\n      when:\n        - vault_init_output is defined\n        - vault_init_output.unseal_keys_b64 is defined\n        - vault_init_output is defined\n        - vault_init_output.root_token is defined\n      delegate_to: localhost\n      become: no\n      run_once: yes\n- name: install loadbalancer components\n  hosts: loadbalancers\n  become: yes\n  gather_facts: yes\n  roles:\n    - role: robertdebock.haproxy\n    - role: robertdebock.keepalived"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 2_backup_vault.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: backup vault\n  hosts: vault\n  become: yes\n  gather_facts: yes\n  roles:\n    - role: robertdebock.vault\n      vault_make_backup: yes"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 3_upgrade_vault.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: upgrade vault to 1.8.1\n  hosts: vault\n  become: yes\n  gather_facts: yes\n  serial: 1\n  tasks:\n    - name: stop vault\n      service:\n        name: vault\n        state: stopped\n    - name: install vault 1.8.1\n      include_role:\n        name: robertdebock.hashicorp\n      vars:\n        hashicorp_products:\n          - name: vault\n            version: 1.8.1\n            type: \"{{ vault_type }}\"\n    - name: start vault\n      service:\n        name: vault\n        state: started\n    - name: unseal vault\n      command: vault operator unseal {{ item }}\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n      loop: \"{{ vault_init_output.unseal_keys_b64 | default(vault_unseal_keys) }}\"\n      loop_control:\n        label: \"hidden\"\n      no_log: yes\n      register: vault_unseal_vault\n      until:\n        - vault_unseal_vault is succeeded\n      retries: 3"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 4_setup_dr.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: setup vault primary cluster\n  hosts: vault-a-0.meinit.nl\n  become: yes\n  gather_facts: yes\n  tasks:\n    - name: make cluster primary\n      block:\n        - name: check dr status\n          command:\n            cmd: vault read sys/replication/status -format=yaml\n          changed_when: no\n          environment:\n            VAULT_ADDR: \"{{ vault_api_addr }}\"\n            VAULT_TOKEN: \"{{ vault_root_token }}\"\n          register: dr_status\n        - name: save dr state in yaml\n          set_fact:\n            dr_status_yaml: \"{{ dr_status.stdout | from_yaml }}\"\n        - name: dr enable primary\n          command:\n            cmd: vault write -f sys/replication/dr/primary/enable\n          environment:\n            VAULT_ADDR: \"{{ vault_api_addr }}\"\n            VAULT_TOKEN: \"{{ vault_root_token }}\"\n          when:\n            - dr_status_yaml.data.dr.mode != \"primary\"\n    - name: generate token for secondary cluster\n      block:\n        - name: check secondary status\n          command:\n            cmd: vault read sys/replication/dr/status -format=yaml\n          changed_when: no\n          register: secondary_status\n          environment:\n            VAULT_ADDR: \"{{ vault_api_addr }}\"\n            VAULT_TOKEN: \"{{ vault_root_token }}\"\n        - name: save secondary state in yaml\n          set_fact:\n            secondaries: \"{{ secondary_status.stdout | from_yaml }}\"\n        - name: make secondary token\n          command: vault write sys/replication/dr/primary/secondary-token id=\"secondary\" -format=yaml\n          register: vault_secondary_token_raw\n          environment:\n            VAULT_ADDR: \"{{ vault_api_addr }}\"\n            VAULT_TOKEN: \"{{ vault_root_token }}\"\n          when:\n            -  '\"secondary\" not in secondaries.data.known_secondaries'\n    - name: save token for secondary cluster\n      set_fact:\n        vault_secondary_token: \"{{ vault_secondary_token_raw.stdout | from_yaml }}\"\n      when:\n        - vault_secondary_token_raw.stdout is defined\n- name: setup vault secondary cluster\n  hosts: vault-b-0.meinit.nl\n  become: yes\n  gather_facts: yes\n  tasks:\n    - name: join primary as secondary\n      command: vault write sys/replication/dr/secondary/enable token=\"{{ hostvars['vault-a-0.meinit.nl']['vault_secondary_token']['wrap_info']['token'] }}\"\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n      when:\n        - hostvars['vault-a-0.meinit.nl']['vault_secondary_token']['wrap_info']['token'] is defined"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 5_generate_failover_token.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: generate failover token\n  hosts: vault-a-0.meinit.nl\n  become: yes\n  gather_facts: yes\n  tasks:\n    - name: place vault policy dr-secondary-promotion\n      copy:\n        dest: /root/dr-secondary-promotion.policy\n        content: |\n          path \"sys/replication/dr/secondary/promote\" {\n            capabilities = [ \"update\" ]\n          }\n    - name: write vault policy dr-secondary-promotion\n      command: vault policy write dr-secondary-promotion /root/dr-secondary-promotion.policy\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n    - name: create vault role failover-handler\n      command: vault write auth/token/roles/failover-handler allowed_policies=dr-secondary-promotion orphan=true renewable=false token_type=batch\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n    - name: create token for failover-handler\n      command: vault token create -role=failover-handler -ttl=8h -format=yaml\n      register: vault_create_failover_token_raw\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n    - name: save vault_create_failover_token\n      set_fact:\n        vault_create_failover_token: \"{{ vault_create_failover_token_raw.stdout | from_yaml }}\"\n    - name: show failover-handler token\n      debug:\n        msg: \"{{ vault_create_failover_token.auth.client_token }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 6_setup_audit_log.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: configure audit log\n  hosts: vault-a-0.meinit.nl\n  become: no\n  gather_facts: yes\n  tasks:\n    - name: make /var/log/vault\n      file:\n        path: /var/log/vault\n        state: directory\n        owner: \"{{ vault_owner }}\"\n        group: \"{{ vault_group }}\"\n    - name: check audit logs\n      command:\n        cmd: vault audit list --format=yaml\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n      register: vault_audit_list\n      changed_when: no\n    - name: save audit status in yaml\n      set_fact:\n        vault_audit_list_yaml: \"{{ vault_audit_list.stdout | from_yaml }}\"\n    - name: enable audit logs\n      command:\n        cmd: vault audit enable file file_path={{ vault_audit_path }}\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n      when:\n        - vault.vault_audit_list['file/'] is defined\n        - vault_audit_list_yaml['file/']options.file_path != {{ vault_audit_path }}"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 9_reset_clusters.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: reset clusters\n  hosts: vault\n  become: yes\n  gather_facts: no\n  tasks:\n    - name: stop vault\n      service:\n        name: vault\n        state: stopped\n    - name: remove raft storage\n      file:\n        path: /vault/data\n        state: absent"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: 9_restart_and_unseal.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "#!/usr/bin/env ansible-playbook\n---\n- name: create infrastructure\n  hosts: localhost\n  gather_facts: no\n  tasks:\n    - name: include 0_terraform\n      include: 0_terraform.yml\n  handlers:\n    - name: pause\n      pause:\n        seconds: 15\n- name: restart and unseal vault\n  hosts: vault\n  become: yes\n  gather_facts: yes\n  serial: 1\n  tasks:\n    - name: restart vault\n      service:\n        name: vault\n        state: restarted\n    - name: unseal vault\n      command: vault operator unseal {{ item }}\n      register: vault_unseal_vault\n      until: vault_unseal_vault is succeeded\n      retries: 3\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n      loop: \"{{ vault_init_output.unseal_keys_b64 | default(vault_unseal_keys) }}\"\n      loop_control:\n        label: \"hidden\"\n      no_log: yes\n- name: show ha status\n  hosts: vault-*-0.meinit.nl\n  become: yes\n  gather_facts: no\n  tasks:\n    - name: get peers list\n      command: vault operator raft list-peers\n      register: vault_list_peers\n      environment:\n        VAULT_ADDR: \"{{ vault_api_addr }}\"\n        VAULT_TOKEN: \"{{ vault_root_token }}\"\n    - name: show peers\n      debug:\n        msg: \"{{ vault_list_peers.stdout }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: requirements.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\nroles:\n  - name: robertdebock.bootstrap\n  - name: robertdebock.common\n  - name: robertdebock.core_dependencies\n  - name: robertdebock.digitalocean_agent\n  - name: robertdebock.environment\n  - name: robertdebock.haproxy\n  - name: robertdebock.hashicorp\n  - name: robertdebock.keepalived\n  - name: robertdebock.logrotate\n  - name: robertdebock.service\n  - name: robertdebock.users\n  - name: robertdebock.vault"
       }
     ]
   },
@@ -3831,11 +4119,287 @@
     "conversations": [
       {
         "from": "human",
+        "value": "Ansible Playbook for: galaxy.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n#\n# Ansible managed\n#\nname: Release to Ansible Galaxy\non:\n  release:\n    types:\n      - published\njobs:\n  release:\n    runs-on: ubuntu-24.04\n    steps:\n      - name: galaxy\n        uses: robertdebock/galaxy-action@1.2.1\n        with:\n          galaxy_api_key: ${{ secrets.galaxy_api_key }}"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: molecule.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n#\n# Ansible managed\n#\nname: Ansible Molecule\non:\n  push:\n    branches:\n      - master\n  pull_request:\n    branches:\n      - master\n  workflow_dispatch:\n  schedule:\n    - cron: '25 13 13 * *'\njobs:\n  lint:\n    runs-on: ubuntu-24.04\n    steps:\n      - name: checkout\n        uses: actions/checkout@v5\n      - name: ansible-lint\n        uses: ansible/ansible-lint@v25.9.2\n  molecule:\n    needs:\n      - lint\n    if: github.event_name != 'pull_request'\n    runs-on: ubuntu-24.04\n    strategy:\n      fail-fast: false\n      matrix:\n        distro:\n          - image: \"debian\"\n            tag: \"13\"\n          - image: \"debian\"\n            tag: \"12\"\n          - image: \"enterpriselinux\"\n            tag: \"10\"\n          - image: \"enterpriselinux\"\n            tag: \"9\"\n          - image: \"fedora\"\n            tag: \"latest\"\n          - image: \"ubuntu\"\n            tag: \"26.04\"\n          - image: \"ubuntu\"\n            tag: \"24.04\"\n          - image: \"ubuntu\"\n            tag: \"22.04\"\n          - image: \"opensuse\"\n            tag: \"latest\"\n          - image: \"opensuse\"\n            tag: \"16.1\"\n    steps:\n      - name: checkout\n        uses: actions/checkout@v5\n        with:\n          path: ansible-role-mysql\n      - name: Set up Python\n        uses: actions/setup-python@v6\n        with:\n          python-version: \"3.13\"\n      - name: Configure Docker for systemd\n        run: |\n          sudo mkdir -p /etc/docker\n          echo '{\n            \"features\": {\n              \"buildkit\": true\n            },\n            \"exec-opts\": [\"native.cgroupdriver=systemd\"]\n          }' | sudo tee /etc/docker/daemon.json\n          sudo systemctl restart docker || true\n      # The host's AppArmor profile for `unix_chkpwd` also applies to the\n      # containers and blocks `sudo` (\"PAM account management error\").\n      - name: Disable the AppArmor profile for unix_chkpwd\n        run: |\n          sudo ln -sf /etc/apparmor.d/unix-chkpwd /etc/apparmor.d/disable/\n          sudo apparmor_parser -R /etc/apparmor.d/unix-chkpwd || true\n      # The host's AppArmor profiles for `haveged` (semaphore in /dev/shm) and `rsyslogd` (pid file) also apply to the\n      # containers and deny what these daemons need.\n      - name: Disable the AppArmor profiles for haveged and rsyslogd\n        run: |\n          for profile in usr.sbin.haveged usr.sbin.rsyslogd; do\n            sudo ln -sf /etc/apparmor.d/$profile /etc/apparmor.d/disable/ || true\n            sudo apparmor_parser -R /etc/apparmor.d/$profile || true\n          done\n      - name: Install Docker\n        uses: docker/setup-buildx-action@v4\n      - name: Install dependencies\n        run: |\n          python -m pip install --upgrade pip\n          pip3 install ansible molecule molecule-plugins[docker] docker\n          # ansible-core 2.22 is needed to manage Python 3.15 (Fedora 45).\n          pip3 install --upgrade \"ansible-core>=2.22\"\n      - name: Test with molecule\n        run: |\n          cd ansible-role-mysql\n          molecule test\n        env:\n          PY_COLORS: 1\n          ANSIBLE_FORCE_COLOR: 1\n          ANSIBLE_ROLES_PATH: ~/.ansible/roles:${GITHUB_WORKSPACE}/ansible-role-mysql\n          image: ${{ matrix.distro.image }}\n          tag: ${{ matrix.distro.tag }}"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: requirements2png.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n#\n# Ansible managed\n#\non:\n  release:\n    types:\n      - published\nname: Ansible Graphviz\njobs:\n  build:\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: write\n    steps:\n      - name: checkout\n        uses: actions/checkout@v5\n        with:\n          path: ${{ github.repository }}\n      - name: create png\n        uses: robertdebock/graphviz-action@1.0.7\n      - name: Commit files\n        run: |\n          cd ${{ github.repository }}\n          git config --local user.email \"github-actions[bot]@users.noreply.github.com\"\n          git config --local user.name \"github-actions[bot]\"\n          git add requirements.dot requirements.png\n          git commit -m \"Add generated files\"\n      - name: save to png branch\n        uses: ad-m/github-push-action@master\n        with:\n          directory: ${{ github.repository }}\n          force: true\n          branch: refs/heads/png"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: todo.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n#\n# Ansible managed\n#\nname: \"TODO 2 Issue\"\non:\n  push:\n    branches:\n      - master\njobs:\n  build:\n    runs-on: \"ubuntu-24.04\"\n    steps:\n      - uses: actions/checkout@v5\n      - name: \"TODO to Issue\"\n        uses: \"alstr/todo-to-issue-action@v4\"\n        id: \"todo\"\n        with:\n          TOKEN: ${{ secrets.GITHUB_TOKEN }}"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n# handlers file for mysql\n- name: Systemctl daemon-reexec\n  ansible.builtin.systemd:\n    daemon_reexec: true\n- name: Restart mysql server\n  ansible.builtin.service:\n    name: \"{{ mysql_service }}\"\n    state: restarted\n- name: Set root password\n  ansible.mysql.mysql_user:\n    login_unix_socket: \"{{ mysql_socket }}\"\n    login_user: root\n    login_password: \"\"\n    name: root\n    password: \"{{ mysql_root_password }}\"\n    state: present\n  no_log: true"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: converge.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Converge\n  hosts: all\n  become: true\n  gather_facts: true\n  roles:\n    - role: robertdebock.mysql\n      mysql_port: 3307\n      mysql_databases:\n        - name: my_db\n          encoding: utf8\n          collation: utf8_bin\n        # - name: my_imported_db\n        #   # This file will be imported once at creation of the database.\n        #   initial_import: /path/to/dump.sql  # .gz or also allowed.\n      mysql_users:\n        - name: my_user\n          password: my_pass\n          priv: \"my_db.*:ALL\"\n          update_password: on_create"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: prepare.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Prepare\n  hosts: all\n  become: true\n  gather_facts: false\n  roles:\n    - role: robertdebock.bootstrap"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: verify.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Verify\n  hosts: all\n  become: true\n  gather_facts: true\n  tasks:\n    - name: Ensure ss is available on RedHat\n      ansible.builtin.package:\n        name: iproute\n        state: present\n      when:\n        - ansible_facts['os_family'] == \"RedHat\"\n    - name: Ensure ss is available on Suse\n      ansible.builtin.package:\n        name: iproute2\n        state: present\n      when:\n        - ansible_facts['os_family'] == \"Suse\"\n    - name: Check if mysql is bound to 127.0.0.1\n      ansible.builtin.command:\n        cmd: ss -tulpen\n      changed_when: false\n      register: mysql_netstat\n      failed_when:\n        - '\"127.0.0.1:3307\" not in mysql_netstat.stdout'\n    - name: Try root account\n      ansible.mysql.mysql_db:\n        name: my_test\n        state: present\n        login_host: 127.0.0.1\n        login_port: 3307\n        login_user: root\n        login_password: \"s3Cur31t4.\"\n        # login_unix_socket: null\n        connect_timeout: 30"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: requirements.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\nroles:\n  - name: robertdebock.bootstrap\ncollections:\n  - name: ansible.mysql\n  - name: community.general"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: assert.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: assert | Test mysql_bind_address\n  ansible.builtin.assert:\n    that:\n      - mysql_bind_address is defined\n      - mysql_bind_address is string\n      - mysql_bind_address is not none\n    quiet: true\n- name: assert | Test mysql_port\n  ansible.builtin.assert:\n    that:\n      - mysql_port is defined\n      - mysql_port is number\n      - mysql_port > 1\n      - mysql_port < 65536\n    quiet: true\n- name: assert | Test mysql_root_password\n  ansible.builtin.assert:\n    that:\n      - mysql_root_password is defined\n      - mysql_root_password is string\n      - mysql_root_password is not none\n    quiet: true\n- name: assert | Test mysql_innodb_buffer_pool_size\n  ansible.builtin.assert:\n    that:\n      - mysql_innodb_buffer_pool_size is defined\n      - mysql_innodb_buffer_pool_size is string\n      - mysql_innodb_buffer_pool_size is not none\n    quiet: true\n- name: assert | Test mysql_innodb_io_capacity\n  ansible.builtin.assert:\n    that:\n      - mysql_innodb_io_capacity is defined\n      - mysql_innodb_io_capacity is number\n    quiet: true\n- name: assert | Test item.name item in mysql_databases\n  ansible.builtin.assert:\n    that:\n      - item.name is defined\n      - item.name is string\n      - item.name is not none\n    quiet: true\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n- name: assert | Test item.state in mysql_databases\n  ansible.builtin.assert:\n    that:\n      - item.state is string\n      - item.state in [ \"absent\", \"dump\", \"import\", \"present\" ]\n    quiet: true\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n    - item.state is defined\n- name: assert | Test item.target in mysql_databases\n  ansible.builtin.assert:\n    that:\n      - item.target is string\n      - item.target is not none\n    quiet: true\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n    - item.target is defined\n- name: assert | Test item.encoding in mysql_databases\n  ansible.builtin.assert:\n    that:\n      - item.encoding is string\n      - item.encoding is not none\n    quiet: true\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n    - item.encoding is defined\n- name: assert | Test item.collation in mysql_databases\n  ansible.builtin.assert:\n    that:\n      - item.collation is string\n      - item.collation is not none\n    quiet: true\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n    - item.collation is defined\n- name: assert | Test item.name in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.name is string\n      - item.name is not none\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n- name: assert | Test item.password in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.password is string\n      - item.password is not none\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n    - item.password is defined\n- name: assert | Test item.priv in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.priv is string\n      - item.priv is not none\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n    - item.priv is defined\n- name: assert | Test item.host in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.name is string\n      - item.name is not none\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n    - item.host is defined\n- name: assert | Test item.host_all in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.host_all is boolean\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n    - item.host_all is defined\n- name: assert | Test item.update_password in mysql_users\n  ansible.builtin.assert:\n    that:\n      - item.update_password is string\n      - item.update_password in [ \"always\", \"on_create\" ]\n    quiet: true\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n    - item.update_password is defined"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n# tasks file for mysql\n- name: Import assert.yml\n  ansible.builtin.import_tasks:\n    file: assert.yml\n  run_once: true\n  delegate_to: localhost\n- name: Install mysql\n  ansible.builtin.package:\n    name: \"{{ mysql_packages }}\"\n    state: present\n  notify:\n    - Set root password\n    - Systemctl daemon-reexec\n- name: Configure mysql server\n  community.general.ini_file:\n    dest: \"{{ mysql_configuration_destination }}/{{ mysql_name }}-server.cnf\"\n    section: \"{{ item.section }}\"\n    option: \"{{ item.option }}\"\n    value: \"{{ item.value }}\"\n    mode: \"0644\"\n  loop: \"{{ mysql_configuration_options }}\"\n  loop_control:\n    label: \"{{ item.option }}\"\n  notify:\n    - Restart mysql server\n- name: Configure mysql client\n  community.general.ini_file:\n    dest: \"{{ mysql_configuration_destination }}/{{ mysql_name }}-client.cnf\"\n    section: client\n    option: socket\n    value: \"{{ mysql_socket }}\"\n    mode: \"0644\"\n- name: Initialize mysql\n  ansible.builtin.command:\n    cmd: \"{{ mysql_initialize_command }}\"\n    creates: /var/lib/mysql/mysql\n  when:\n    - ansible_facts['distribution'] in [ \"Alpine\", \"Archlinux\" ]\n- name: Start and enable mysql\n  ansible.builtin.service:\n    name: \"{{ mysql_service }}\"\n    state: started\n    enabled: true\n- name: Flush handlers\n  ansible.builtin.meta: flush_handlers\n- name: Place my.cnf\n  ansible.builtin.template:\n    src: my.cnf.j2\n    dest: /root/.my.cnf\n    mode: \"0640\"\n- name: Create databases\n  ansible.mysql.mysql_db:\n    name: \"{{ item.name }}\"\n    state: \"{{ item.state | default('present') }}\"\n    target: \"{{ item.target | default(omit) }}\"\n    encoding: \"{{ item.encoding | default(omit) }}\"\n    collation: \"{{ item.collation | default(omit) }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n    login_user: root\n    login_password: \"{{ mysql_root_password }}\"\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_databases is defined\n    - item.initial_import is not defined\n  no_log: true\n- name: List databases\n  ansible.mysql.mysql_info:\n    login_unix_socket: \"{{ mysql_socket }}\"\n    login_user: root\n    login_password: \"{{ mysql_root_password }}\"\n    filter: databases\n  register: mysql_info\n  no_log: true\n- name: Import database\n  ansible.mysql.mysql_db:\n    name: \"{{ item.name }}\"\n    state: \"import\"\n    target: \"{{ item.initial_import }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n    login_user: root\n    login_password: \"{{ mysql_root_password }}\"\n  loop: \"{{ mysql_databases }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - item.initial_import is defined\n    - item.name not in mysql_info.databases\n- name: Create users\n  ansible.mysql.mysql_user:\n    name: \"{{ item.name }}\"\n    state: present\n    password: \"{{ item.password | default(omit) }}\"\n    priv: \"{{ item.priv | default(omit) }}\"\n    host: \"{{ item.host | default(omit) }}\"\n    host_all: \"{{ item.host_all | default(omit) }}\"\n    update_password: \"{{ item.update_password | default(omit) }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n    login_user: root\n    login_password: \"{{ mysql_root_password }}\"\n  loop: \"{{ mysql_users }}\"\n  loop_control:\n    label: \"{{ item.name }}\"\n  when:\n    - mysql_users is defined\n  no_log: true\n- name: Flush handlers again\n  ansible.builtin.meta: flush_handlers"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
         "value": "Ansible Playbook for: Integrate Vault SSH with Ansible Automation Platform | HashiCorp Developer"
       },
       {
         "from": "gpt",
         "value": "- name: Configure Machine Credentials using Vault Signed SSH\n  ansible.controller.credential:\n    name: \"hashicorp_vault_ssh_machine_creds_{{ tenant }}\"\n    description: \"HashiCorp Vault signed dynamic SSH credentials\"\n    organization: \"{{ organization_name }}\"\n    credential_type: \"Machine\"\n    state: \"{{ state }}\"\n    inputs:\n      username: \"{{ machine_user }}\"\n      ssh_key_data: \"{{ ssh_private_key | default(None) }}\"\n    controller_host: \"{{ aap_url }}\"\n    controller_username: \"{{ lookup('env', 'CONTROLLER_USERNAME') }}\"\n    controller_password: \"{{ lookup('env', 'CONTROLLER_PASSWORD') }}\"\n    validate_certs: true\n  register: ssh_vault_machine_credentials\n- name: Use HashiCorp Vault Signed SSH as Credential Source\n  ansible.controller.credential_input_source:\n    input_field_name: \"ssh_public_key_data\"\n    target_credential: \"{{ ssh_vault_machine_credentials.id }}\"\n    source_credential: \"hashicorp_vault_ssh_approle_{{ tenant }}\"\n    state: \"{{ state | default('present') }}\"\n    metadata:\n      public_key: \"{{ ssh_public_key | default(None) }}\"\n      auth_path: \"{{ auth_path | default('approle')}}\"\n      role: \"{{ ssh_vault_role | default('aap_tenant') }}\"\n      secret_path: \"{{ secret_path | default('ssh') }}\"\n    controller_host: \"{{ aap_url }}\"\n    controller_username: \"{{ lookup('env', 'CONTROLLER_USERNAME') }}\"\n    controller_password: \"{{ lookup('env', 'CONTROLLER_PASSWORD') }}\"\n    validate_certs: true\n  register: vault_ssh_credential_source"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: add_sudo.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Add user to sudoers #task description\n  hosts: cockpit # refer to host.ini\n  become: yes #run this task with sudo\n  tasks:\n    - name: Grant passwordless sudo access #task description\n      ansible.builtin.lineinfile: #lineinfile add line into /etc/sudoers.d\n        path: /etc/sudoers.d/testuser # username\n        line: 'testuser ALL=(ALL) NOPASSWD: /usr/sbin/passwd' #insert this line to sudoers.d\n        create: yes #create\n        mode: '0440'\n        validate: 'visudo -cf %s' #validate it"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: bulk_user_creation.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Bulk user creation from CSV\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Read users from CSV\n      ansible.builtin.read_csv:\n        path: \"{{ playbook_dir }}/files/users.csv\"\n      register: users\n      delegate_to: localhost\n      run_once: true\n    - name: Create users\n      ansible.builtin.user:\n        name: \"{{ item.username }}\"\n        uid: \"{{ item.uid }}\"\n        home: \"{{ item.home }}\"\n        shell: \"{{ item.shell }}\"\n        password: \"{{ item.password | password_hash('sha512') }}\"\n        state: present\n        create_home: yes\n      loop: \"{{ users.list }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: create_group.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Create a group and add users\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Create group with specific GID\n      ansible.builtin.group: #fqcn fully qualified collection name for managing group\n        name: testgroup #group name\n        gid: 2001 #group id\n        state: present #create if not present\n    - name: Add users to group\n      ansible.builtin.user: #fqcn for managing user\n        name: \"{{ item }}\"\n        groups: testgroup\n        append: yes\n      loop:\n        - testuser\n        - anotheruser"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: create_user.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Create a new user #this task description\n  hosts: cockpit #cockpit group refer to host.ini\n  become: yes #run this task with sudo at target host\n  tasks:\n    - name: Create user with specific UID, home directory, and shell #this task description\n      ansible.builtin.user: #FQCN, fully qualified collection name for manage user\n        name: testuser #this task description\n        uid: 1001 #set user uuid\n        home: /home/testuser #set user home directory\n        shell: /bin/bash #set bash\n        state: present #set user\n        create_home: yes #create home directory"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: delete_user.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Delete a user #this task name\n  hosts: cockpit #cockpit group refer to host.ini\n  become: yes #run this with sudo at targer host\n  tasks:\n    - name: Delete user and home directory #this task name\n      ansible.builtin.user: #FQCN - fully qualified action name to manage user\n        name: testuser #username\n        state: absent #absent refer to removes this user\n        remove: yes #this one refer to homedirectory"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: get_user.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Fetch logged-in users from a host\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Run who command to get logged-in users\n      ansible.builtin.command: who\n      register: who_output\n    - name: Display logged-in users\n      ansible.builtin.debug:\n        msg: \"{{ who_output.stdout_lines }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: lock_user.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Lock or unlock user accounts\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Lock user account\n      ansible.builtin.user:\n        name: testuser\n        password_lock: yes"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: manage_password.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Manage user passwords\n  hosts: cockpit\n  become: yes\n  vars: #define users and their hashed password\n    users:\n      - username: testuser\n        password: \"{{ 'jx90dx97' | password_hash('sha512') }}\"\n      - username: anotheruser\n        password: \"{{ 'anotherpass' | password_hash('sha512') }}\"\n  tasks:\n    - name: Update user passwords\n      ansible.builtin.user:\n        name: \"{{ item.username }}\"\n        password: \"{{ item.password }}\"\n        update_password: always\n      loop: \"{{ users }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: manage_user_attributes.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Manage user attributes\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Update user attributes\n      ansible.builtin.user:\n        name: testuser\n        shell: /bin/zsh\n        comment: \"Test User\" #update GECOS - user information\n        expires: \"{{ (ansible_date_time.epoch | int) + (30 * 24 * 60 * 60) }}\" #expires date"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: remove_group.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Remove a group\n  hosts: cockpit\n  become: yes\n  tasks:\n    - name: Remove users from group\n      ansible.builtin.user:\n        name: \"{{ item }}\"\n        groups: \"\"\n        append: no\n      loop:\n        - testuser\n        - anotheruser\n    - name: Delete group\n      ansible.builtin.group:\n        name: testgroup\n        state: absent"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: unlock_user.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Lock or unlock user accounts\n  hosts: cockpit\n  become: yes\n  tasks:\n    #- name: Lock user account\n    #  ansible.builtin.user:\n    #    name: testuser\n    #    password_lock: yes\n    - name: Unlock user account\n      ansible.builtin.user:\n        name: testuser\n        password_lock: no"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: create_users_example.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n# Example playbook that shows how to create users from the generated ansible variable file\n- hosts: all\n  tasks:\n      - name: Load passwords from vault\n        include_vars: user_passwords.yml\n      - name: Create users\n        user: name=\"{{item.key}}\" password=\"{{item.value}}\" shell=\"/bin/bash\" update_password=on_create\n        with_dict: \"{{ user_passwords }}\"\n        register: user_results\n      - name: Force password renewal for newly created users\n        command: chage -d 0 {{item.item.key}} # item.item is the key/value pair from the dict in the previous task\n        when: \"{{item.changed == true}}\"\n        with_items: \"{{ user_results.results }}\""
       }
     ]
   },
@@ -6171,6 +6735,258 @@
     "conversations": [
       {
         "from": "human",
+        "value": "Ansible Playbook for: add_hosts.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: add slave local hosts file\n  shell: \"{{ item }}\"\n  with_items:\n     - cp -a /etc/hosts /etc/hosts.bak\n     - echo > /etc/hosts\n     - echo \"127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4\" > /etc/hosts\n     - echo \"::1         localhost localhost.localdomain localhost6 localhost6.localdomain6\" >> /etc/hosts\n     - cat /tmp/hosts >> /etc/hosts\n#    - echo {{ master_ip }} {{ business_name }}-master >> {{ get_url_dir }}{{ business_name }}.hosts\n#    - echo {{ ansible_default_ipv4['address'] }} {{business_name}}-slave >> {{ get_url_dir }}{{ business_name }}.hosts\n#    - cat {{ get_url_dir }}{{ business_name }}.hosts >> /etc/hosts\n#- name: register to var on slave\n#  shell: \"cat {{ get_url_dir }}{{ business_name }}.hosts\"\n#  register: register_hosts_info\n#- name: delegate to master hosts file\n#  shell: \"echo '{{ register_hosts_info.stdout }}' >> /etc/hosts\"\n#  delegate_to: \"{{ master_ip }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: download.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: download jemalloc on all nodes\n  get_url:\n    url: \"{{ jemalloc }}\"\n    dest: \"{{ get_url_dir }}\"\n- name: download mysql on all nodes\n  get_url:\n    url: \"{{ mysql_group_rpm }}\"\n    dest: \"{{ get_url_dir }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: add hosts file on mgr nodes\n  include: add_hosts.yaml\n- name: set hosts file on mgr nodes\n  include: set_host.yaml\n- name: template rep change master to sql exec on other nodes\n  template: src=rep_change_other.j2 dest=/tmp/rep_change_other.sql\n- name: template rep change master to sql exec on primary node\n  template: src=rep_change_primary.j2 dest=/tmp/rep_change_primary.sql\n- name: wget rpm\n  include: download.yaml\n- name: yum dependent\n  include: yum_install.yaml\n- name: install jemalloc and mysql\n  include: mysql_jemalloc_install.yaml\n- name: rep_mysql.yaml\n  include: rep_mysql.yaml"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: mysql_jemalloc_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: install jemalloc on mgr nodes\n  vars:\n    - jemalloc_rpm: \"{{ jemalloc | regex_search('jemalloc.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ jemalloc_rpm }} --force\n    - cp -a /usr/local/jemalloc/lib/libjemalloc.so.2 /usr/lib/\n- name: install mysql on mgr nodes\n  vars:\n    - mysql_group: \"{{ mysql_group_rpm | regex_search('mysql_group.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ mysql_group }} --force\n    - mkdir -p /var/lib/mysql/\n    - if [ ! -e /var/lib/mysql/mysql.sock ];then ln -s /tmp/mysql.sock /var/lib/mysql/mysql.sock; fi\n    - chown -R mysql:mysql /var/lib/mysql\n- name: check online mgr node's num\n  shell: \"cat /etc/hosts | grep '{{ online_exec_ip.stdout }}' | awk -F '-' 'END{print $NF}'|grep -E '[0-9]'\"\n  register: online_mgr_num\n- name: check online host num and change server id parameter\n  vars:\n    - slave_host_num_int: \"{{ online_mgr_num.stdout | int + 3 }}\"\n  shell: \"{{ item }}\"\n  with_items:\n    - if [ \"{{ online_mgr_num.stdout | int }}\" -gt \"1\" ];then systemctl stop mysqld;sed -i 's/server-id.*/server-id={{ slave_host_num_int }}/' /app/mysql/my.cnf;sleep 1;rm -rf /data/mysql/auto.cnf;systemctl start mysqld; fi"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: rep_mysql.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: MGR Change Master To On Primary node\n  mysql_db:\n    state: import\n    name: all\n    target: /tmp/rep_change_primary.sql\n  when: \"(online_mgr_num.stdout) == '1'\"\n- name: MGR Change Master To On other nodes\n  mysql_db:\n    state: import\n    name: all\n    target: /tmp/rep_change_other.sql\n  when: \"(online_mgr_num.stdout) != '1'\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: set_host.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: cat hostname on online host\n  shell: \"cat /etc/hosts|grep '{{ online_exec_ip.stdout }}'|awk -F ' ' 'END{print $2}'\"\n  register: online_hostname\n- name: set hostname on mgr nodes\n  shell: \"hostnamectl set-hostname {{ online_hostname.stdout }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: yum_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: installed dependent on slave\n  yum:\n    name:\n    - bc\n    - numactl\n    - numactl-devel\n    - bison\n    - ncurses\n    - ncurses-devel\n    - expect\n    - net-tools\n    state: present"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: add_hosts.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: add slave local hosts file\n  shell: \"{{ item }}\"\n  with_items:\n     - cp -a /etc/hosts /etc/hosts.bak\n     - echo > /etc/hosts\n     - echo \"127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4\" > /etc/hosts\n     - echo \"::1         localhost localhost.localdomain localhost6 localhost6.localdomain6\" >> /etc/hosts\n     - cat /tmp/hosts >> /etc/hosts\n#    - echo {{ master_ip }} {{ business_name }}-master >> {{ get_url_dir }}{{ business_name }}.hosts\n#    - echo {{ ansible_default_ipv4['address'] }} {{business_name}}-slave >> {{ get_url_dir }}{{ business_name }}.hosts\n#    - cat {{ get_url_dir }}{{ business_name }}.hosts >> /etc/hosts\n#- name: register to var on slave\n#  shell: \"cat {{ get_url_dir }}{{ business_name }}.hosts\"\n#  register: register_hosts_info\n#- name: delegate to master hosts file\n#  shell: \"echo '{{ register_hosts_info.stdout }}' >> /etc/hosts\"\n#  delegate_to: \"{{ master_ip }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: download.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: download jemalloc on slave\n  get_url:\n    url: \"{{ jemalloc }}\"\n    dest: \"{{ get_url_dir }}\"\n- name: download mysql on master\n  get_url:\n    url: \"{{ mysql_master_rpm }}\"\n    dest: \"{{ get_url_dir }}\"\n  when: \"(online_exec_ip.stdout) == (master_host_info)\"\n- name: download mysql on slave\n  get_url:\n    url: \"{{ mysql_slave_rpm }}\"\n    dest: \"{{ get_url_dir }}\"\n  when: \"(online_exec_ip.stdout) != (master_host_info)\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: system init scripts\n  include: system_init.yaml\n- name: install python-netaddr for ipv4 filter on ansible host(local)\n  yum:\n    name:\n      - python-netaddr\n  connection: local\n- name: set online exec ip info\n  shell: \"echo {{ hostvars[inventory_hostname]['ansible_default_ipv4']['address'] }}\"\n  register: online_exec_ip\n- name: template hosts file create\n  template: src=group_hosts.j2 dest=/tmp/hosts\n- name: add hosts file on slave and delegate to master\n  include: add_hosts.yaml\n- name: set hostname on slave\n  include: set_host.yaml\n- name: wget rpm\n  include: download.yaml\n- name: yum dependent\n  include: yum_install.yaml\n- name: install jemalloc and mysql\n  include: mysql_jemalloc_install.yaml\n- name: install python-pip and mysql-python PyMySQL\n  include: py_install.yaml\n- name: rep_mysql.yaml\n  include: rep_mysql.yaml"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: mysql_jemalloc_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: install jemalloc on all\n  vars:\n    - jemalloc_rpm: \"{{ jemalloc | regex_search('jemalloc.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ jemalloc_rpm }} --force\n    - cp -a /usr/local/jemalloc/lib/libjemalloc.so.2 /usr/lib/\n- name: install mysql on master\n  vars:\n    - mysql_master: \"{{ mysql_master_rpm | regex_search('mysql_master.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ mysql_master }} --force\n    - mkdir -p /var/lib/mysql/\n    - if [ ! -e /var/lib/mysql/mysql.sock ];then ln -s /tmp/mysql.sock /var/lib/mysql/mysql.sock; fi\n    - chown -R mysql:mysql /var/lib/mysql\n  when: \"(online_exec_ip.stdout) == (master_host_info)\"\n- name: install mysql on slave\n  vars:\n    - mysql_slave: \"{{ mysql_slave_rpm | regex_search('mysql_slave.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ mysql_slave }} --force\n    - mkdir -p /var/lib/mysql/\n    - if [ ! -e /var/lib/mysql/mysql.sock ];then ln -s /tmp/mysql.sock /var/lib/mysql/mysql.sock; fi\n    - chown -R mysql:mysql /var/lib/mysql\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: check slave host num\n  shell: \"cat /etc/hosts | grep '{{ online_exec_ip.stdout }}' | awk -F '-' 'END{print $NF}'|grep -E '[0-9]'\"\n  register: slave_host_num\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: check server_id num and change my.cnf parameter on all slve\n  vars:\n    - server_id: \"3\"\n    - slave_host_num_int: \"{{ slave_host_num.stdout | int + 2 }}\"\n  shell: \"{{ item }}\"\n  with_items:\n    - if [ \"{{ slave_host_num.stdout | int }}\" -gt \"1\" ];then systemctl stop mysqld;sed -i 's/server-id.*/server-id={{ slave_host_num_int }}/' /app/mysql/my.cnf;sleep 1;rm -rf /data/mysql/auto.cnf;systemctl start mysqld; fi\n  when: \"(online_exec_ip.stdout) != (master_host_info)\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: py_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: install python\n  yum:\n    name:\n      - python\n      - python3\n      - python-pip\n      - python-devel\n      - mysql-devel\n  when: \"(online_exec_ip.stdout) == (master_host_info)\"\n- name: install mysql-devel(libmysqlclient)\n  shell: \"if [ ! -e /usr/lib/libmysqlclient.so ];then ln -s /usr/lib64/mysql/libmysqlclient.so /usr/lib/libmysqlclient.so; fi\"\n  ignore_errors: yes\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: pip install pymysql(2.x 3.x) mysqldb(mysql-python 2.x)\n  shell: \"{{ item }}\"\n  with_items:\n    - pip install PyMySQL\n    - pip3 install PyMySQL\n    - pip install mysql-python\n  register: python_pip_filed_info\n  ignore_errors: yes\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: if pip install filed exec this\n  yum:\n    name:\n      - MySQL-python\n      - python36-PyMySQL\n      - python2-PyMySQL\n  ignore_errors: yes\n  when: \"'FAILED' in python_pip_filed_info.stderr\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: rep_mysql.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: check master hostname\n  shell: \"cat /etc/hosts|grep '{{ master_host_info }}'|awk -F ' ' 'END{print $2}'\"\n  register: master_hostname_info\n- name: get master gtid\n  mysql_replication:\n    mode: getmaster\n    login_user: root\n    login_password: \"{{ mysql_pass }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n    master_host: \"{{ master_host_info }}\"\n    master_user: \"{{ rep_user }}\"\n    master_password: \"{{ rep_password }}\"\n    master_auto_position: \"yes\"\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: Configure replication on the slave.\n  mysql_replication:\n    mode: changemaster\n    login_user: root\n    login_password: \"{{ mysql_pass }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n    master_host: \"{{ master_hostname_info.stdout }}\"\n    master_user: \"{{ rep_user }}\"\n    master_password: \"{{ rep_password }}\"\n    master_auto_position: \"yes\"\n    master_connect_retry: \"1\"\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: Start slave\n  mysql_replication:\n    mode: startslave\n    login_user: root\n    login_password: \"{{ mysql_pass }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: Get Slave\n  mysql_replication:\n    mode: getslave\n    login_user: root\n    login_password: \"{{ mysql_pass }}\"\n    login_unix_socket: \"{{ mysql_socket }}\"\n  register: slave_status\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: show slave status\n  debug: var=slave_status verbosity=0\n  when: \"(online_exec_ip.stdout) != (master_host_info)\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: set_host.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: set hostname on master\n  shell: \"hostnamectl set-hostname {{ business_name }}-master-0\"\n  when: (online_exec_ip.stdout) == (master_host_info) and business_name is defined\n- name: slave num hostname\n  shell: \"cat /etc/hosts|grep '{{ online_exec_ip.stdout }}'|awk -F '-' 'END{print $NF}'|grep -E '[0-9]'\"\n  register: slave_num_hostname\n  when: \"(online_exec_ip.stdout) != (master_host_info)\"\n- name: set hostname on slave\n  shell: \"hostnamectl set-hostname {{ business_name }}-slave-{{ slave_num_hostname.stdout | int }}\"\n  when: (online_exec_ip.stdout) != (master_host_info) and business_name is defined"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: system_init.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: copy system_init.sh to host\n  copy:\n    src： system_init.sh\n    dest： \"{{ get_url_dir }}\"\n- name: bash system_init.sh script\n  shell: \"cd {{ get_url_dir }};bash system_init.sh\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: yum_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: installed dependent on slave\n  yum:\n    name:\n    - bc\n    - numactl\n    - numactl-devel\n    - bison\n    - ncurses\n    - ncurses-devel\n    - expect\n    - net-tools\n    state: present"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: site.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- hosts: \"{{ hosts }}\"\n  remote_user: root\n  roles:\n    - { role: replica, when: mysql_roles  == \"replica\" }\n    - { role: test, when: mysql_roles == \"test\" }\n    - { role: mgr, when: mysql_roles == \"mgr\" }"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: download.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "- name: download jemalloc on test\n  get_url:\n    url: \"{{ jemalloc }}\"\n    dest: \"{{ get_url_dir }}\"\n- name: download mysql on test\n  get_url:\n    url: \"{{ mysql_test_rpm }}\"\n    dest: \"{{ get_url_dir }}\""
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: main.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: wget test rpm on test\n  include: download.yaml\n- name: yum dependent on test\n  include: yum_install.yaml\n- name: install jemalloc and mysql on test\n  include: mysql_jemalloc_install.yaml"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: mysql_jemalloc_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: install jemalloc on test\n  vars:\n    - jemalloc_rpm: \"{{ jemalloc | regex_search('jemalloc.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ jemalloc_rpm }} --force\n    - cp -a /usr/local/jemalloc/lib/libjemalloc.so.2 /usr/lib/\n- name: install mysql on test\n  vars:\n    - mysql_test: \"{{ mysql_test_rpm | regex_search('mysql_test.*.rpm') }}\"\n  shell: \"cd {{ get_url_dir }};{{ item }}\"\n  with_items:\n    - rpm -ivh {{ mysql_test }} --force"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: yum_install.yaml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: installed dependent on test\n  yum:\n    name:\n    - bc\n    - numactl\n    - numactl-devel\n    - bison\n    - ncurses\n    - ncurses-devel\n    - expect\n    - net-tools\n    state: present"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
         "value": "Ansible Playbook for: Roles -- Ansible Community Documentation"
       },
       {
@@ -6200,6 +7016,18 @@
       {
         "from": "gpt",
         "value": "---\n- name: Create groups\n  ansible.builtin.group:\n    name: \"{{ item.name }}\"\n    gid: \"{{ item.gid | default(omit) }}\"\n    system: \"{{ item.system | default(false) }}\"\n    state: present\n  loop: \"{{ groups }}\"\n  tags: [groups]\n- name: Create user accounts\n  ansible.builtin.user:\n    name: \"{{ item.name }}\"\n    comment: \"{{ item.comment | default(omit) }}\"\n    uid: \"{{ item.uid | default(omit) }}\"\n    group: \"{{ item.primary_group | default(omit) }}\"\n    groups: \"{{ item.groups | default(omit) }}\"\n    append: yes\n    shell: \"{{ item.shell | default(default_shell) }}\"\n    create_home: \"{{ item.create_home | default(true) }}\"\n    system: \"{{ item.system | default(false) }}\"\n    password: \"{{ item.password | default(omit) }}\"\n    update_password: \"{{ item.update_password | default('on_create') }}\"\n    state: present\n  loop: \"{{ users }}\"\n  tags: [users]\n- name: Deploy SSH authorized keys\n  ansible.builtin.authorized_key:\n    user: \"{{ item.name }}\"\n    key: \"{{ item.ssh_key }}\"\n    state: present\n    exclusive: \"{{ item.ssh_exclusive | default(false) }}\"\n  loop: \"{{ users }}\"\n  when: item.ssh_key is defined\n  tags: [ssh]\n- name: Configure sudo access\n  ansible.builtin.copy:\n    content: \"{{ item.sudo }}\\n\"\n    dest: \"/etc/sudoers.d/{{ item.name }}\"\n    owner: root\n    group: root\n    mode: \"0440\"\n    validate: \"visudo -cf %s\"\n  loop: \"{{ users }}\"\n  when: item.sudo is defined\n  tags: [sudo]\n- name: Set password aging policies\n  ansible.builtin.command:\n    cmd: \"chage -M {{ password_max_days }} -m {{ password_min_days }} -W {{ password_warn_age }} {{ item.name }}\"\n  loop: \"{{ users }}\"\n  when: item.system | default(false) == false\n  changed_when: true\n  tags: [password-policy]\n- name: Remove decommissioned users\n  ansible.builtin.user:\n    name: \"{{ item }}\"\n    state: absent\n    remove: yes\n    force: yes\n  loop: \"{{ removed_users }}\"\n  tags: [cleanup]\n- name: Remove sudoers files for removed users\n  ansible.builtin.file:\n    path: \"/etc/sudoers.d/{{ item }}\"\n    state: absent\n  loop: \"{{ removed_users }}\"\n  tags: [cleanup]\n- name: Remove groups that are no longer needed\n  ansible.builtin.group:\n    name: \"{{ item }}\"\n    state: absent\n  loop: \"{{ removed_groups | default([]) }}\"\n  tags: [cleanup]"
+      }
+    ]
+  },
+  {
+    "conversations": [
+      {
+        "from": "human",
+        "value": "Ansible Playbook for: setup-mysql.yml"
+      },
+      {
+        "from": "gpt",
+        "value": "---\n- name: Install mysql server 8 and initialize\n  hosts: tan-server-group\n  user: ansible\n  become: yes\n  connection: ssh\n  gather_facts: yes\n  vars_files:\n    - vars.yml\n  tasks:\n    # Updating the System before proceeding\n    - name: Updating server\n      apt:\n        update_cache: yes\n    # Installing the dependencies for mysql configuration\n    - name: Installing apt dependencies\n      apt:\n        name: ['python3-pip','python3-pymysql','libmysqlclient-dev','mysql-client']\n    # Installing the dependencies for mysql configuration\n    - name: \"Installing pip dependencies\"\n      pip:\n        name: ['ConfigParser']\n    #MySQL server installation\n    - name: Install MySQL 8.0\n      action: apt pkg=mysql-server state=present\n      notify: Start MySQL\n    - name: Ensure mysql service is running\n      systemd:\n        name: mysql\n        state: restarted\n        enabled: yes\n    # MySQL Configuration - Have tasks of mysql_secure_installation script in small chucks\n    - name: Change the authentication plugin of MySQL root user to mysql_native_password\n      shell: mysql -u root -e 'UPDATE mysql.user SET plugin=\"mysql_native_password\" WHERE user=\"root\" AND host=\"localhost\"'\n    - name: Flush Privileges\n      shell: mysql -u root -e 'FLUSH PRIVILEGES'\n    - name: Set MySQL root password\n      mysql_user:\n        login_user: root\n        login_password: \"{{ mysql_root_password }}\"\n        name: root\n        password: \"{{ mysql_root_password }}\"\n        check_implicit_admin: true\n    - name: Add .my.cnf to user home\n      template:\n        src: my.cnf.j2\n        dest: /root/.my.cnf\n        owner: root\n        mode: 0600\n    - name: Remove the test database\n      mysql_db: name=test state=absent\n    - name: Ensure anonymous users are not in the database\n      mysql_user: user='' host=$item state=absent\n      with_items:\n        - 127.0.0.1\n        - ::1\n        - localhost\n    - name: Creating a Dedicated MySQL User and Granting Privileges\n      mysql_user: user={{mysql_user}} host=\"%\" password={{mysql_user_password}} priv=*.*:ALL,GRANT\n  #Check-point\n  handlers:\n    - name: Start MySQL\n      service:\n        name: mysql\n        state: started"
       }
     ]
   }

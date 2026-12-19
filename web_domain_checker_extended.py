@@ -15,7 +15,7 @@ from ddgs import DDGS
 INPUT_FILE = "subjects.txt"
 OUTPUT_FILE = f"results_{datetime.now():%Y%m%d}.csv"
 #OUTPUT_FILE = "results.csv"
-RESULTS_PER_SUBJECT = 20
+RESULTS_PER_SUBJECT = 30
 ALLOWED_TLD = "ro"
 SERPAPI_KEY = os.environ.get("SERPAPI_API_KEY", "").strip()
 DELAY_BETWEEN_SEARCHES = 3

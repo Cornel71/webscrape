@@ -71,3 +71,4 @@ https://medium.com/@mydbopsdatabasemanagement/automating-mysql-8-0-installation-
 https://computingforgeeks.com/manage-users-and-groups-on-linux-using-ansible/
 https://github.com/TanmayeePatil/Ansible_Playbook_MySQL_Install
 https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/8/html/configuring_and_managing_identity_management/managing-user-accounts-using-ansible-playbooks_configuring-and-managing-idm
+https://docs.ansible.com/projects/ansible/latest/collections/community/hashi_vault/vault_login_module.html

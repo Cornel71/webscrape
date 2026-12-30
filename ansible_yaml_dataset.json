@@ -1351,7 +1351,7 @@
       },
       {
         "from": "gpt",
-        "value": "---\nname: CI\n'on':\n  pull_request:\n  push:\n    branches:\n      - master\n  schedule:\n    - cron: \"0 6 * * 3\"\ndefaults:\n  run:\n    working-directory: 'geerlingguy.nginx'\njobs:\n  lint:\n    name: Lint\n    runs-on: ubuntu-latest\n    steps:\n      - name: Check out the codebase.\n        uses: actions/checkout@v4\n        with:\n          path: 'geerlingguy.nginx'\n      - name: Set up Python 3.\n        uses: actions/setup-python@v5\n        with:\n          python-version: '3.13'  # Can't go to 3.14+ until Ansible 13.x\n      - name: Install test dependencies.\n        run: pip3 install yamllint\n      - name: Lint code.\n        run: |\n          yamllint .\n  molecule:\n    name: Molecule\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        distro:\n          - rockylinux9\n          - ubuntu2204\n          - debian12\n    steps:\n      - name: Check out the codebase.\n        uses: actions/checkout@v4\n        with:\n          path: 'geerlingguy.nginx'\n      - name: Set up Python 3.\n        uses: actions/setup-python@v5\n        with:\n          python-version: '3.13'  # Can't go to 3.14+ until Ansible 13.x\n      - name: Install test dependencies.\n        run: pip3 install ansible molecule molecule-plugins[docker] docker\n      - name: Run Molecule tests.\n        run: molecule test\n        env:\n          PY_COLORS: '1'\n          ANSIBLE_FORCE_COLOR: '1'\n          MOLECULE_DISTRO: ${{ matrix.distro }}"
+        "value": "---\nname: CI\n'on':\n  pull_request:\n  push:\n    branches:\n      - master\n  schedule:\n    - cron: \"0 6 * * 3\"\ndefaults:\n  run:\n    working-directory: 'geerlingguy.nginx'\njobs:\n  lint:\n    name: Lint\n    runs-on: ubuntu-latest\n    steps:\n      - name: Check out the codebase.\n        uses: actions/checkout@v4\n        with:\n          path: 'geerlingguy.nginx'\n      - name: Set up Python 3.\n        uses: actions/setup-python@v5\n        with:\n          python-version: '3.13'  # Can't go to 3.14+ until Ansible 13.x\n      - name: Install test dependencies.\n        run: pip3 install yamllint\n      - name: Lint code.\n        run: |\n          yamllint .\n  molecule:\n    name: Molecule\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        distro:\n          - rockylinux9\n          - ubuntu2404\n          - ubuntu2604\n          - debian12\n    steps:\n      - name: Check out the codebase.\n        uses: actions/checkout@v4\n        with:\n          path: 'geerlingguy.nginx'\n      - name: Set up Python 3.\n        uses: actions/setup-python@v5\n        with:\n          python-version: '3.13'  # Can't go to 3.14+ until Ansible 13.x\n      - name: Install test dependencies.\n        run: pip3 install ansible molecule molecule-plugins[docker] docker\n      - name: Run Molecule tests.\n        run: molecule test\n        env:\n          PY_COLORS: '1'\n          ANSIBLE_FORCE_COLOR: '1'\n          MOLECULE_DISTRO: ${{ matrix.distro }}"
       }
     ]
   },
@@ -1399,7 +1399,7 @@
       },
       {
         "from": "gpt",
-        "value": "---\n- name: Converge\n  hosts: all\n  vars:\n    nginx_use_ppa: true\n    nginx_remove_default_vhost: true\n    nginx_vhosts:\n      - server_name: \"test.dev\"\n        root: \"/var/www/test\"\n  pre_tasks:\n    - name: Update apt cache.\n      apt: update_cache=yes cache_valid_time=600\n      when: ansible_facts.os_family == 'Debian'\n      changed_when: false\n  roles:\n    - role: geerlingguy.nginx"
+        "value": "---\n- name: Converge\n  hosts: all\n  vars:\n    nginx_remove_default_vhost: true\n    nginx_vhosts:\n      - server_name: \"test.dev\"\n        root: \"/var/www/test\"\n  pre_tasks:\n    - name: Update apt cache.\n      apt: update_cache=yes cache_valid_time=600\n      when: ansible_facts.os_family == 'Debian'\n      changed_when: false\n  roles:\n    - role: geerlingguy.nginx"
       }
     ]
   },
@@ -1495,7 +1495,7 @@
       },
       {
         "from": "gpt",
-        "value": "---\n- name: Ensure dirmngr is installed (gnupg dependency).\n  apt:\n    name: dirmngr\n    state: present\n- name: Add PPA for Nginx (if configured).\n  apt_repository:\n    repo: 'ppa:nginx/{{ nginx_ppa_version }}'\n    state: present\n    update_cache: true\n  register: nginx_ppa_added\n  when: nginx_ppa_use | bool\n- name: Ensure nginx will reinstall if the PPA was just added.\n  apt:\n    name: \"{{ nginx_package_name }}\"\n    state: absent\n  when: nginx_ppa_added is changed\n  tags: ['skip_ansible_lint']"
+        "value": "---\n- name: Ensure dirmngr is installed (gnupg dependency).\n  apt:\n    name: dirmngr\n    state: present"
       }
     ]
   },

@@ -75,3 +75,4 @@ https://docs.ansible.com/projects/ansible/latest/collections/community/hashi_vau
 https://builder.aws.com/content/3De3wpktkg1mTQQBg6esmnL0VX4
 https://en.wikipedia.org/wiki/Ansible_(software)
 https://www.merriam-webster.com/dictionary/full
+https://www.redhat.com/en/blog/automating-secrets-management-hashicorp-vault-and-red-hat-ansible-automation-platform

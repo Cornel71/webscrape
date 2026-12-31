@@ -1447,7 +1447,7 @@
       },
       {
         "from": "gpt",
-        "value": "---\n- name: Update pkg cache.\n  command: pkg update -f\n  environment:\n    ASSUME_ALWAYS_YES: \"yes\"\n  tags: ['skip_ansible_lint']\n- name: Ensure nginx is installed.\n  pkgng:\n    name: \"{{ nginx_package_name }}\"\n    state: present\n- name: Create logs directory.\n  file:\n    path: /var/log/nginx\n    state: directory\n    mode: 0755"
+        "value": "---\n- name: Update pkg cache.\n  command: pkg update\n  changed_when: false\n  environment:\n    ASSUME_ALWAYS_YES: \"yes\"\n  tags: ['skip_ansible_lint']\n- name: Ensure nginx is installed.\n  pkgng:\n    name: \"{{ nginx_package_name }}\"\n    state: present\n- name: Create logs directory.\n  file:\n    path: /var/log/nginx\n    state: directory\n    mode: 0755"
       }
     ]
   },

@@ -26,6 +26,7 @@ def trim_url(url: str) -> str:
     if not url:
         return ""
     url = url.strip()
+    print(url)
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
     try:
@@ -70,6 +71,7 @@ def trim_url(url: str) -> str:
             )
         )
     except ValueError:
+        print(url)
         return ""
 
 def extract_domain(value: str) -> str:
